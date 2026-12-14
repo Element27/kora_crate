@@ -10,7 +10,7 @@ import { WaitlistForm } from "@/components/waitlist-form";
 import { AssetShowcaseGrid } from "@/components/asset-showcase-grid";
 import { CreatorCohortSection } from "@/components/creator-cohort";
 import { WaitlistFaq } from "@/components/waitlist-faq";
-import { readWaitlistEntries } from "@/lib/waitlist-store";
+import { readWaitlistCount } from "@/lib/waitlist-store";
 import { createClient } from "@/lib/supabase/server";
 import type { StorefrontAssetItem } from "@/app/api/assets/route";
 
@@ -220,8 +220,7 @@ async function HomeContent() {
   if (isWaitlistMode) {
     let initialCount = 0;
     try {
-      const entries = await readWaitlistEntries();
-      initialCount = entries.length;
+      initialCount = await readWaitlistCount();
     } catch {
       initialCount = 0;
     }

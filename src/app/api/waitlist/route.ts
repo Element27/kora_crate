@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import {
   addWaitlistEntry,
-  readWaitlistEntries,
+  readWaitlistCount,
   type WaitlistRole,
 } from "@/lib/waitlist-store";
 
@@ -16,8 +16,8 @@ function parseRole(value: unknown): WaitlistRole {
 
 export async function GET() {
   try {
-    const entries = await readWaitlistEntries();
-    return NextResponse.json({ count: entries.length });
+    const count = await readWaitlistCount();
+    return NextResponse.json({ count });
   } catch {
     return NextResponse.json(
       { error: "Unable to read waitlist status." },
