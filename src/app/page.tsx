@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { ArrowRight, Plus } from "lucide-react";
 import { SiteHeader } from "@/components/header";
 import { WovenDivider } from "@/components/woven-divider";
@@ -12,8 +13,6 @@ import { WaitlistFaq } from "@/components/waitlist-faq";
 import { readWaitlistEntries } from "@/lib/waitlist-store";
 import { createClient } from "@/lib/supabase/server";
 import type { StorefrontAssetItem } from "@/app/api/assets/route";
-
-export const dynamic = "force-dynamic";
 
 async function InitialCatalogLoader() {
   const supabase = await createClient();
@@ -76,10 +75,10 @@ function WaitlistLandingPage({ initialCount }: { initialCount: number }) {
                   Build our stories with assets made at home.
                 </h1>
                 <p className="max-w-2xl text-sm text-cream-harmattan/80 leading-relaxed sm:text-base">
-                  A community marketplace where African pixel artists, illustrators,
-                  and sound designers publish CC0 and Commercial Indie 2D tilesets,
-                  animated sprites, UI kits, and indigenous audio for Godot, Unity,
-                  GDevelop, and Construct.
+                  A community marketplace where African 2D artists, illustrators,
+                  and sound designers publish game-ready sprites, tilesets, UI
+                  kits, and indigenous audio for Godot, Unity, GDevelop, and
+                  Construct.
                 </p>
                 <div className="flex flex-wrap items-center gap-4 pt-1 font-mono text-xs text-cream-harmattan/80">
                   <span className="rounded-md border border-indigo-border bg-indigo-surface px-3 py-1.5">
@@ -214,7 +213,8 @@ function StorefrontPage() {
   );
 }
 
-export default async function KoraCrateHomePage() {
+async function HomeContent() {
+  await connection();
   const isWaitlistMode = process.env.NEXT_PUBLIC_WAITLIST_MODE === "true";
 
   if (isWaitlistMode) {
@@ -230,4 +230,18 @@ export default async function KoraCrateHomePage() {
   }
 
   return <StorefrontPage />;
+}
+
+export default function KoraCrateHomePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-canvas text-sm text-ink-muted">
+          Loading KoraCrate...
+        </div>
+      }
+    >
+      <HomeContent />
+    </Suspense>
+  );
 }
