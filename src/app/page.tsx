@@ -4,8 +4,16 @@ import { ArrowRight, Plus } from "lucide-react";
 import { SiteHeader } from "@/components/header";
 import { WovenDivider } from "@/components/woven-divider";
 import { StorefrontCatalog } from "@/components/storefront/storefront-catalog";
+import { WaitlistProvider } from "@/components/waitlist-context";
+import { WaitlistForm } from "@/components/waitlist-form";
+import { AssetShowcaseGrid } from "@/components/asset-showcase-grid";
+import { CreatorCohortSection } from "@/components/creator-cohort";
+import { WaitlistFaq } from "@/components/waitlist-faq";
+import { readWaitlistEntries } from "@/lib/waitlist-store";
 import { createClient } from "@/lib/supabase/server";
 import type { StorefrontAssetItem } from "@/app/api/assets/route";
+
+export const dynamic = "force-dynamic";
 
 async function InitialCatalogLoader() {
   const supabase = await createClient();
@@ -42,7 +50,86 @@ async function InitialCatalogLoader() {
   return <StorefrontCatalog initialAssets={assets} />;
 }
 
-export default function KoraCrateStorefrontPage() {
+function WaitlistLandingPage({ initialCount }: { initialCount: number }) {
+  return (
+    <WaitlistProvider>
+      <div className="min-h-screen flex flex-col bg-canvas text-ink">
+        <SiteHeader waitlistMode />
+
+        <section className="relative overflow-hidden bg-indigo-adire text-cream-harmattan pt-10 pb-14 sm:pt-14 sm:pb-20">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.12]"
+            style={{
+              backgroundImage:
+                "radial-gradient(#F4A922 1.25px, transparent 1.25px)",
+              backgroundSize: "24px 24px",
+            }}
+          />
+          <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
+              <div className="space-y-5 lg:col-span-7">
+                <p className="font-pixel text-xs uppercase tracking-widest text-shea">
+                  Africa&apos;s Indie Game Asset Collective
+                </p>
+                <h1 className="font-display text-3xl font-bold tracking-tight leading-[1.08] sm:text-5xl">
+                  Build our stories with assets made at home.
+                </h1>
+                <p className="max-w-2xl text-sm text-cream-harmattan/80 leading-relaxed sm:text-base">
+                  A community marketplace where African pixel artists, illustrators,
+                  and sound designers publish CC0 and Commercial Indie 2D tilesets,
+                  animated sprites, UI kits, and indigenous audio for Godot, Unity,
+                  GDevelop, and Construct.
+                </p>
+                <div className="flex flex-wrap items-center gap-4 pt-1 font-mono text-xs text-cream-harmattan/80">
+                  <span className="rounded-md border border-indigo-border bg-indigo-surface px-3 py-1.5">
+                    Godot · Unity · GDevelop · Construct
+                  </span>
+                  <span className="rounded-md border border-indigo-border bg-indigo-surface px-3 py-1.5">
+                    CC0 &amp; Commercial Indie
+                  </span>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5">
+                <WaitlistForm initialCount={initialCount} />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <WovenDivider />
+
+        <main className="flex-1">
+          <AssetShowcaseGrid />
+          <CreatorCohortSection />
+          <WaitlistFaq />
+        </main>
+
+        <footer className="border-t-2 border-indigo-border bg-indigo-adire text-cream-harmattan/80 py-8">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 text-xs sm:px-6 lg:px-8">
+            <p className="font-display font-bold text-cream-harmattan">
+              KoraCrate — Pan-African Indie Game Asset Collective
+            </p>
+            <div className="flex flex-wrap items-center gap-5">
+              <a href="#formats" className="hover:text-shea">
+                Formats
+              </a>
+              <a href="#creators" className="hover:text-shea">
+                For Creators
+              </a>
+              <a href="#faq" className="hover:text-shea">
+                FAQ
+              </a>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </WaitlistProvider>
+  );
+}
+
+function StorefrontPage() {
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
       <SiteHeader />
@@ -125,4 +212,22 @@ export default function KoraCrateStorefrontPage() {
       </footer>
     </div>
   );
+}
+
+export default async function KoraCrateHomePage() {
+  const isWaitlistMode = process.env.NEXT_PUBLIC_WAITLIST_MODE === "true";
+
+  if (isWaitlistMode) {
+    let initialCount = 0;
+    try {
+      const entries = await readWaitlistEntries();
+      initialCount = entries.length;
+    } catch {
+      initialCount = 0;
+    }
+
+    return <WaitlistLandingPage initialCount={initialCount} />;
+  }
+
+  return <StorefrontPage />;
 }

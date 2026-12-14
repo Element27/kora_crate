@@ -74,14 +74,14 @@ interface SubmissionState {
   email: string;
 }
 
-export function WaitlistForm() {
+export function WaitlistForm({ initialCount = null }: { initialCount?: number | null }) {
   const { role, setRole } = useWaitlistContext();
   const [email, setEmail] = useState("");
   const [focus, setFocus] = useState(ROLE_OPTIONS[0].focusOptions[0]);
   const [status, setStatus] = useState<"idle" | "submitting" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const [submitted, setSubmitted] = useState<SubmissionState | null>(null);
-  const [liveCount, setLiveCount] = useState<number | null>(null);
+  const [liveCount, setLiveCount] = useState<number | null>(initialCount);
 
   useEffect(() => {
     let active = true;
