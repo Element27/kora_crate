@@ -213,15 +213,16 @@ export function WaitlistForm({ initialCount = null }: { initialCount?: number | 
               <div className="space-y-1">
                 <p className="font-display text-base font-bold text-ink">
                   {submitted.alreadyJoined
-                    ? `You are already on the list (#${submitted.position})`
-                    : `Spot #${submitted.position} reserved`}
+                    ? "You are already on the list"
+                    : "Your slot has been reserved"}
                 </p>
                 <p className="text-sm text-ink-secondary leading-relaxed">
-                  We saved{" "}
+                  Welcome in. You&apos;re officially on the early-access
+                  list—keep an eye on{" "}
                   <span className="font-mono font-semibold text-ink">
                     {submitted.email}
                   </span>{" "}
-                  under {submittedRoleConfig.confirmationBadge}.
+                  for launch updates and creator drops.
                 </p>
               </div>
             </div>

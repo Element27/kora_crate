@@ -1,5 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { createClient } from "@/lib/supabase/server";
 
 export type WaitlistRole = "developer" | "creator" | "curious";
 
@@ -11,28 +10,6 @@ export interface WaitlistEntry {
   createdAt: string;
 }
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const WAITLIST_FILE = path.join(DATA_DIR, "waitlist.json");
-
-let writeChain: Promise<unknown> = Promise.resolve();
-
-async function ensureStoreFile(): Promise<void> {
-  await mkdir(DATA_DIR, { recursive: true });
-  try {
-    await readFile(WAITLIST_FILE, "utf8");
-  } catch {
-    await writeFile(WAITLIST_FILE, "[]\n", "utf8");
-  }
-}
-
-export async function readWaitlistEntries(): Promise<WaitlistEntry[]> {
-  await ensureStoreFile();
-  const raw = await readFile(WAITLIST_FILE, "utf8");
-  if (!raw.trim()) return [];
-  const parsed: unknown = JSON.parse(raw);
-  return Array.isArray(parsed) ? (parsed as WaitlistEntry[]) : [];
-}
-
 export interface AddWaitlistResult {
   entry: WaitlistEntry;
   position: number;
@@ -40,52 +17,46 @@ export interface AddWaitlistResult {
   alreadyJoined: boolean;
 }
 
-export function addWaitlistEntry(input: {
+interface JoinWaitlistRpcResponse {
+  already_joined: boolean;
+  position: number;
+  total_count: number;
+  entry: WaitlistEntry;
+}
+
+export async function readWaitlistCount(): Promise<number> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_waitlist_count");
+
+  if (error) {
+    throw new Error(`Unable to read waitlist count: ${error.message}`);
+  }
+
+  return typeof data === "number" ? data : 0;
+}
+
+export async function addWaitlistEntry(input: {
   email: string;
   role: WaitlistRole;
   focus: string;
 }): Promise<AddWaitlistResult> {
-  const run = async (): Promise<AddWaitlistResult> => {
-    const entries = await readWaitlistEntries();
-    const normalizedEmail = input.email.trim().toLowerCase();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("join_waitlist", {
+    p_email: input.email.trim().toLowerCase(),
+    p_role: input.role,
+    p_focus: input.focus.trim().slice(0, 60),
+  });
 
-    const existingIndex = entries.findIndex(
-      (item) => item.email.toLowerCase() === normalizedEmail
-    );
+  if (error || !data) {
+    throw new Error(`Unable to join waitlist: ${error?.message ?? "No data"}`);
+  }
 
-    if (existingIndex !== -1) {
-      return {
-        entry: entries[existingIndex],
-        position: existingIndex + 1,
-        totalCount: entries.length,
-        alreadyJoined: true,
-      };
-    }
+  const payload = data as JoinWaitlistRpcResponse;
 
-    const entry: WaitlistEntry = {
-      id: crypto.randomUUID(),
-      email: normalizedEmail,
-      role: input.role,
-      focus: input.focus.trim().slice(0, 60),
-      createdAt: new Date().toISOString(),
-    };
-
-    const nextEntries = [...entries, entry];
-    await writeFile(
-      WAITLIST_FILE,
-      `${JSON.stringify(nextEntries, null, 2)}\n`,
-      "utf8"
-    );
-
-    return {
-      entry,
-      position: nextEntries.length,
-      totalCount: nextEntries.length,
-      alreadyJoined: false,
-    };
+  return {
+    entry: payload.entry,
+    position: Number(payload.position),
+    totalCount: Number(payload.total_count),
+    alreadyJoined: Boolean(payload.already_joined),
   };
-
-  const queued = writeChain.then(run, run);
-  writeChain = queued.catch(() => undefined);
-  return queued;
 }
